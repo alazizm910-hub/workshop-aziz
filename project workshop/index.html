@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Demo Buku Tamu Firebase</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 500px; margin: 20px auto; padding: 20px; }
+    input, textarea, button { width: 100%; margin: 5px 0; padding: 10px; box-sizing: border-box; }
+    button { background: #ffca28; border: none; font-weight: bold; cursor: pointer; }
+    .box { border: 1px solid #ddd; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+    .pesan-card { background: #f9f9f9; padding: 10px; margin-top: 10px; border-left: 4px solid #ffca28; }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h3>📖 Isi Buku Tamu</h3>
+    <input type="text" id="nama" placeholder="Nama Anda">
+    <textarea id="pesan" placeholder="Pesan Anda"></textarea>
+    <button id="btnKirim">Kirim Pesan</button>
+  </div>
+
+  <div class="box">
+    <h3>💬 Daftar Pesan Real-time</h3>
+    <div id="listPesan">Memuat...</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } 
+      from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // --- TEMPEL KODE FIREBASE CONFIG ANDA DI SINI ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFD9JUY8urYhH-pDbePGtc1UPc0JWYj9M",
+      authDomain: "buku-tamu-firebase.firebaseapp.com",
+      projectId: "buku-tamu-firebase",
+      storageBucket: "buku-tamu-firebase.firebasestorage.app",
+      messagingSenderId: "801304546634",
+      appId: "1:801304546634:web:2067e80152e0e66cab05b3",
+      measurementId: "G-HLNEXM728X"
+    };
+
+    // Inisialisasi Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const tamuRef = collection(db, "buku_tamu");
+
+    // Fitur Simpan Data (Write)
+    document.getElementById("btnKirim").addEventListener("click", async () => {
+      const nama = document.getElementById("nama").value;
+      const pesan = document.getElementById("pesan").value;
+
+      if (!nama || !pesan) return alert("Isi semua kolom!");
+
+      await addDoc(tamuRef, {
+        nama: nama,
+        pesan: pesan,
+        created_at: serverTimestamp()
+      });
+
+      document.getElementById("nama").value = "";
+      document.getElementById("pesan").value = "";
+    });
+
+    // Fitur Baca Data Real-time (Read)
+    const q = query(tamuRef, orderBy("created_at", "desc"));
+    
+    onSnapshot(q, (snapshot) => {
+      const listDiv = document.getElementById("listPesan");
+      listDiv.innerHTML = "";
+
+      if (snapshot.empty) {
+        listDiv.innerHTML = "Belum ada pesan.";
+        return;
+      }
+
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        listDiv.innerHTML += `
+          <div class="pesan-card">
+            <strong>${data.nama}</strong>
+            <p>${data.pesan}</p>
+          </div>
+        `;
+      });
+    });
+  </script>
+</body>
+</html>
